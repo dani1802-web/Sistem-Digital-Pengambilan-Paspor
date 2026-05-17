@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Digital Pengambilan Paspor - Imigrasi Dabo Singkep</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS for Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- jsPDF & AutoTable for PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        h1, h2, h3, h4 {
+            font-family: 'Poppins', sans-serif;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- HEADER BRANDING -->
+    <header class="bg-slate-900 text-white shadow-xl border-b-4 border-amber-500 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-4 text-center md:text-left">
+                <div class="bg-amber-500 text-slate-900 p-2.5 rounded-full font-bold text-xl shadow-inner flex items-center justify-center w-12 h-12">
+                    <i class="fa-solid fa-passport text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg md:text-xl font-bold tracking-wide uppercase">Sistem Digital Pengambilan Paspor</h1>
+                    <p class="text-xs text-amber-400 font-medium">Kantor Imigrasi Kelas II Non TPI Dabo Singkep</p>
+                </div>
+            </div>
+            
+            <!-- Tab Navigation -->
+            <nav class="flex bg-slate-800 p-1.5 rounded-lg border border-slate-700 w-full md:w-auto">
+                <button id="btn-tab-formulir" onclick="switchTab('formulir')" class="flex-1 md:flex-initial px-5 py-2 rounded-md font-medium text-sm transition-all duration-300 flex items-center justify-center gap-2 bg-amber-500 text-slate-950 shadow-md">
+                    <i class="fa-solid fa-pen-to-square"></i> Formulir
+                </button>
+                <button id="btn-tab-admin" onclick="switchTab('admin')" class="flex-1 md:flex-initial px-5 py-2 rounded-md font-medium text-sm transition-all duration-300 flex items-center justify-center gap-2 text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-lock"></i> Menu Admin
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6">
+        
+        <!-- Toast Notification system (replacing standard alert) -->
+        <div id="toast-container" class="fixed top-24 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- FORMULIR PENGAMBILAN PASPOR TAB -->
+        <section id="tab-formulir-container" class="transition-opacity duration-300">
+            <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
+                <!-- Banner Imigrasi -->
+                <div class="bg-gradient-to-r from-slate-900 to-indigo-950 p-6 text-white text-center relative overflow-hidden">
+                    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent"></div>
+                    <i class="fa-solid fa-shield-halved text-4xl text-amber-400 mb-3 drop-shadow"></i>
+                    <h2 class="text-2xl font-bold">Formulir Digital Pengambilan Paspor</h2>
+                    <p class="text-slate-300 text-sm mt-1">Isi formulir ini dengan lengkap sebelum mengambil paspor fisik Anda</p>
+                </div>
+
+                <!-- Formulir Input -->
+                <form id="passport-form" onsubmit="handleFormSubmit(event)" class="p-6 md:p-8 space-y-6">
+                    
+                    <!-- Informasi Utama -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5"><i class="fa-solid fa-user text-slate-400 mr-1.5"></i>Nama Pemilik Paspor <span class="text-red-500">*</span></label>
+                            <input type="text" id="form-nama" required placeholder="Contoh: Budi Santoso" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5"><i class="fa-solid fa-id-card text-slate-400 mr-1.5"></i>Nomor Paspor <span class="text-red-500">*</span></label>
+                            <input type="text" id="form-paspor" required placeholder="Contoh: C1234567 atau B7654321" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition text-slate-800 uppercase">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5"><i class="fa-brands fa-whatsapp text-slate-400 mr-1.5"></i>Nomor HP / WhatsApp <span class="text-red-500">*</span></label>
+                        <input type="tel" id="form-hp" required placeholder="Contoh: 081234567890" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition text-slate-800">
+                    </div>
+
+                    <!-- Representasi Option (Diwakilkan / Sendiri) -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <label class="block text-sm font-semibold text-slate-700 mb-3"><i class="fa-solid fa-users text-slate-400 mr-1.5"></i>Metode Pengambilan <span class="text-red-500">*</span></label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <label class="flex items-center justify-center p-3 rounded-xl border-2 border-amber-500 bg-amber-50/50 cursor-pointer text-slate-800 font-medium text-sm transition" id="lbl-sendiri">
+                                <input type="radio" name="pengambilan_tipe" value="sendiri" checked onchange="toggleKuasaField(false)" class="hidden">
+                                <i class="fa-solid fa-user-check text-amber-600 mr-2 text-base"></i> Diambil Sendiri
+                            </label>
+                            <label class="flex items-center justify-center p-3 rounded-xl border border-slate-300 bg-white cursor-pointer text-slate-600 font-medium text-sm transition" id="lbl-diwakilkan">
+                                <input type="radio" name="pengambilan_tipe" value="diwakilkan" onchange="toggleKuasaField(true)" class="hidden">
+                                <i class="fa-solid fa-people-arrows text-slate-400 mr-2 text-base"></i> Diwakilkan (Kuasa)
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Upload KTP Area -->
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-slate-700"><i class="fa-solid fa-image-portrait text-slate-400 mr-1.5"></i>Upload KTP<span class="text-red-500">*</span></label>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <button type="button" onclick="openCameraModal('ktp')" class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white py-3 px-4 rounded-xl font-medium transition duration-200 shadow-sm text-sm">
+                                <i class="fa-solid fa-camera text-base text-amber-400"></i> Ambil via Kamera HP / Laptop
+                            </button>
+                            <label class="flex items-center justify-center gap-2 bg-white hover:bg-slate-50 border-2 border-dashed border-slate-300 hover:border-slate-400 text-slate-700 py-3 px-4 rounded-xl font-medium transition duration-200 cursor-pointer text-sm">
+                                <i class="fa-solid fa-folder-open text-slate-400"></i> Pilih File dari Galeri
+                                <input type="file" id="file-ktp" accept="image/*" onchange="handleFileSelect(event, 'ktp')" class="hidden">
+                            </label>
+                        </div>
+                        <div id="preview-container-ktp" class="hidden relative max-w-xs mx-auto mt-2 rounded-xl overflow-hidden border border-slate-200 shadow-inner">
+                            <img id="img-preview-ktp" class="w-full object-cover max-h-48" src="">
+                            <button type="button" onclick="resetFileField('ktp')" class="absolute top-2 right-2 bg-red-600 text-white rounded-full p-1.5 w-8 h-8 flex items-center justify-center hover:bg-red-700 shadow-md">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Upload Surat Kuasa / KK (Conditional) -->
+                    <div id="wrapper-kuasa" class="hidden space-y-2 border-t border-slate-100 pt-4">
+                        <label class="block text-sm font-semibold text-slate-700"><i class="fa-solid fa-file-signature text-slate-400 mr-1.5"></i>Upload Surat Kuasa / Kartu Keluarga (KK) <span class="text-red-500">*</span></label>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <button type="button" onclick="openCameraModal('kuasa')" class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white py-3 px-4 rounded-xl font-medium transition duration-200 shadow-sm text-sm">
+                                <i class="fa-solid fa-camera text-base text-amber-400"></i> Ambil via Kamera HP / Laptop
+                            </button>
+                            <label class="flex items-center justify-center gap-2 bg-white hover:bg-slate-50 border-2 border-dashed border-slate-300 hover:border-slate-400 text-slate-700 py-3 px-4 rounded-xl font-medium transition duration-200 cursor-pointer text-sm">
+                                <i class="fa-solid fa-folder-open text-slate-400"></i> Pilih File dari Galeri
+                                <input type="file" id="file-kuasa" accept="image/*" onchange="handleFileSelect(event, 'kuasa')" class="hidden">
+                            </label>
+                        </div>
+                        <div id="preview-container-kuasa" class="hidden relative max-w-xs mx-auto mt-2 rounded-xl overflow-hidden border border-slate-200 shadow-inner">
+                            <img id="img-preview-kuasa" class="w-full object-cover max-h-48" src="">
+                            <button type="button" onclick="resetFileField('kuasa')" class="absolute top-2 right-2 bg-red-600 text-white rounded-full p-1.5 w-8 h-8 flex items-center justify-center hover:bg-red-700 shadow-md">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Foto Bukti Pengambilan (MANDATORY CAMERA WITH WATERMARK) -->
+                    <div class="space-y-2 border-t border-slate-100 pt-4">
+                        <label class="block text-sm font-semibold text-slate-700"><i class="fa-solid fa-camera-retro text-slate-400 mr-1.5"></i>Foto Bukti Pengambilan (Wajib Kamera Langsung) <span class="text-red-500">*</span></label>
+                        <p class="text-xs text-slate-500 mb-2">Foto petugas menyerahkan paspor ke pemohon. Watermark hari, tanggal & jam akan dibubuhkan otomatis.</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <button type="button" onclick="openCameraModal('bukti')" class="flex items-center justify-center gap-2 bg-indigo-900 hover:bg-indigo-800 text-white py-3.5 px-4 rounded-xl font-semibold transition duration-200 shadow-md text-sm md:col-span-2">
+                                <i class="fa-solid fa-camera text-base text-amber-400"></i> Buka Kamera & Ambil Foto Bukti Pengambilan
+                            </button>
+                        </div>
+                        
+                        <div id="preview-container-bukti" class="hidden relative max-w-md mx-auto mt-3 rounded-xl overflow-hidden border-2 border-indigo-200 shadow-lg">
+                            <img id="img-preview-bukti" class="w-full object-cover max-h-72" src="">
+                            <span class="absolute bottom-2 left-2 bg-black/70 text-amber-400 text-[10px] px-2 py-1 rounded font-mono shadow-md backdrop-blur-xs"><i class="fa-solid fa-shield-halved mr-1"></i>Kanim Dabo Singkep Verified</span>
+                            <button type="button" onclick="resetFileField('bukti')" class="absolute top-2 right-2 bg-red-600 text-white rounded-full p-1.5 w-8 h-8 flex items-center justify-center hover:bg-red-700 shadow-md">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-4">
+                        <button type="submit" id="btn-submit-formulir" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold py-4 px-6 rounded-xl transition duration-300 shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 text-base">
+                            <i class="fa-solid fa-paper-plane"></i> Kirim & Simpan Data Pengambilan
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </section>
+
+        <!-- MENU ADMIN TAB -->
+        <section id="tab-admin-container" class="hidden transition-opacity duration-300">
+            <!-- Login State Section -->
+            <div id="admin-login-box" class="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
+                <div class="bg-slate-900 p-6 text-white text-center">
+                    <i class="fa-solid fa-lock-open text-3xl text-amber-400 mb-2"></i>
+                    <h3 class="text-xl font-bold">Verifikasi Akses Admin</h3>
+                    <p class="text-slate-400 text-xs mt-1">Gunakan kredensial admin Kanim Kelas II Non TPI Dabo Singkep</p>
+                </div>
+                <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Username</label>
+                        <input type="text" id="admin-username" required placeholder="adminimigrasi" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+                        <input type="password" id="admin-password" required placeholder="••••••••" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none transition">
+                    </div>
+                    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold py-3 px-4 rounded-xl transition duration-200 mt-2 shadow flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-key"></i> Masuk Dashboard
+                    </button>
+                </form>
+            </div>
+
+            <!-- Dashboard State Section (Hidden Initially) -->
+            <div id="admin-dashboard-box" class="hidden space-y-6">
+                <!-- Welcome & Controls Card -->
+                <div class="bg-white rounded-2xl shadow p-6 border border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-bold text-slate-900">Dashboard Rekap Pengambilan Paspor</h2>
+                        <p class="text-sm text-slate-500">Akses real-time data pemohon yang terdaftar di database cloud</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                        <button onclick="exportToExcel()" class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition duration-200 shadow">
+                            <i class="fa-solid fa-file-excel text-base"></i> Export Excel
+                        </button>
+                        <button onclick="exportToPDF()" class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition duration-200 shadow">
+                            <i class="fa-solid fa-file-pdf text-base"></i> Export PDF
+                        </button>
+                        <button onclick="handleAdminLogout()" class="flex-none flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 p-2.5 rounded-xl transition duration-200" title="Keluar">
+                            <i class="fa-solid fa-power-off text-base text-red-600"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Search Bar -->
+                <div class="relative max-w-md">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400"></i>
+                    </span>
+                    <input type="text" id="admin-search-input" oninput="filterTable()" placeholder="Cari nama, nomor paspor, HP..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none transition text-sm">
+                </div>
+
+                <!-- Data Table Section -->
+                <div class="bg-white rounded-2xl shadow border border-slate-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-900 text-white text-xs uppercase font-semibold">
+                                    <th class="px-4 py-3.5 border-b border-slate-800">Tanggal Pengambilan</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-800">Nama Pemilik</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-800">Nomor Paspor</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-800">No HP / WA</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-800">Kategori</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-800 text-center">Dokumen / Foto</th>
+                                    <th class="px-4 py-3.5 border-b border-slate-800 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-data-rows" class="divide-y divide-slate-100 text-sm text-slate-700">
+                                <!-- Dynamic rows are injected here -->
+                                <tr>
+                                    <td colspan="7" class="text-center py-8 text-slate-400">
+                                        <i class="fa-solid fa-circle-notch animate-spin text-3xl text-amber-500 mb-2"></i>
+                                        <p>Menghubungkan ke server database cloud...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-400 text-center py-6 border-t border-slate-800 text-xs mt-10">
+        <p class="font-semibold text-slate-300 mb-1">© 2026 Kantor Imigrasi Kelas II Non TPI Dabo Singkep</p>
+        <p>Aplikasi Pengambilan Paspor Berbasis Cloud & Watermarking Real-Time</p>
+    </footer>
+
+    <!-- CAMERA CAPTURE MODAL -->
+    <div id="camera-modal" class="fixed inset-0 bg-black/85 z-50 hidden flex-col items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-slate-900 rounded-2xl border border-slate-800 max-w-lg w-full overflow-hidden shadow-2xl relative flex flex-col">
+            
+            <div class="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-white">
+                <h4 class="font-bold flex items-center gap-2 text-sm md:text-base">
+                    <i class="fa-solid fa-camera text-amber-400"></i> Kamera Pengambilan Dokumen
+                </h4>
+                <button onclick="closeCameraModal()" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Video viewport -->
+            <div class="relative bg-black flex-grow flex items-center justify-center overflow-hidden aspect-video">
+                <video id="camera-stream" autoplay playsinline class="w-full h-full object-cover"></video>
+                <!-- Guideliness overlay for proof photo -->
+                <div id="camera-overlay" class="absolute inset-0 border-2 border-dashed border-amber-500/30 pointer-events-none flex items-center justify-center">
+                    <p class="text-amber-400/70 text-[10px] uppercase font-bold tracking-widest text-center px-4 py-2 bg-black/40 rounded-lg">Posisikan Paspor & Pemegang di Tengah</p>
+                </div>
+            </div>
+
+            <div class="p-5 bg-slate-950 flex flex-col gap-3">
+                <button onclick="takePicture()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3.5 rounded-xl transition duration-200 flex items-center justify-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-circle-dot text-lg"></i> Ambil Gambar
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="toggleCameraDevice()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-arrows-rotate"></i> Alihkan Kamera
+                    </button>
+                    <button onclick="closeCameraModal()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-slate-400 py-2 rounded-lg text-xs font-medium transition">
+                        Batal
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- VIEW DOCUMENT DETAIL MODAL (ADMIN) -->
+    <div id="detail-modal" class="fixed inset-0 bg-black/75 z-50 hidden flex-col items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl relative flex flex-col max-h-[90vh]">
+            <div class="p-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-white">
+                <h4 class="font-bold flex items-center gap-2" id="detail-modal-title">Berkas Pemohon</h4>
+                <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto bg-slate-50 flex flex-col items-center gap-4 flex-grow">
+                <img id="detail-modal-image" class="max-w-full rounded-lg shadow-md border border-slate-200 object-contain max-h-[60vh]" src="">
+                <div id="detail-meta" class="w-full bg-white p-4 rounded-xl border border-slate-200 text-sm space-y-1">
+                    <!-- Dynamic metadata goes here -->
+                </div>
+            </div>
+            <div class="p-4 bg-slate-100 border-t border-slate-200 flex justify-end gap-2">
+                <button onclick="downloadDetailImage()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1">
+                    <i class="fa-solid fa-download"></i> Unduh Gambar
+                </button>
+                <button onclick="closeDetailModal()" class="bg-slate-300 hover:bg-slate-400 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIO FOR CAMERA SHUTTER -->
+    <audio id="audio-shutter" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-84.wav" preload="auto"></audio>
+
+    <!-- FIREBASE AND SCRIPT LOGIC -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDocs, deleteDoc, collection, onSnapshot, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // App Configurations (Menggunakan kredensial asli yang Anda berikan)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'paspor-dabo-singkep-prod';
+        const defaultFirebaseConfig = {
+            apiKey: "AIzaSyCjAkKeTRN4I6Wz5Z97cSzE_sBoHSqM2xg",
+            authDomain: "pengambilan-paspor-c4d9d.firebaseapp.com",
+            projectId: "pengambilan-paspor-c4d9d",
+            storageBucket: "pengambilan-paspor-c4d9d.firebasestorage.app",
+            messagingSenderId: "880632869226",
+            appId: "1:880632869226:web:873e92cd634a04fd51b513",
+            measurementId: "G-WCYTM1GSXG"
+        };
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
+
+        // Apps Script Web App URL (Insert your web app URL after deployment)
+        const appsScriptUrl = 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE'; 
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // State variables
+        let currentUser = null;
+        let activeTab = 'formulir';
+        let uploadData = {
+            ktp: null,
+            kuasa: null,
+            bukti: null
+        };
+        let currentCameraField = null; // 'ktp', 'kuasa', 'bukti'
+        let currentStream = null;
+        let useFrontCamera = false;
+        let allSubmissions = []; // Stores live synced documents
+
+        // Auth execution (Strict Rule 3)
+        async function runAuthentication() {
+            try {
+                // Gunakan token autentikasi bawaan canvas jika tersedia untuk menghindari kendala izin keamanan
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const userCredential = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = userCredential.user;
+                    console.log("Firebase Auth Authenticated with Custom Token:", currentUser.uid);
+                } else {
+                    const userCredential = await signInAnonymously(auth);
+                    currentUser = userCredential.user;
+                    console.log("Firebase Auth Authenticated Anonymously:", currentUser.uid);
+                }
+                // Trigger real-time Firestore synchronization of submissions setelah sukses masuk
+                startDataSynchronization();
+            } catch (error) {
+                console.error("Auth initialization error:", error);
+                showToast("Koneksi cloud database gagal. Harap refresh halaman.", "error");
+            }
+        }
+
+        // Run authentication immediately on load
+        window.addEventListener('load', () => {
+            runAuthentication();
+        });
+
+        // Toggle representative/kuasa container dynamically
+        window.toggleKuasaField = function(show) {
+            const wrapper = document.getElementById('wrapper-kuasa');
+            const lblSendiri = document.getElementById('lbl-sendiri');
+            const lblDiwakilkan = document.getElementById('lbl-diwakilkan');
+            
+            if (show) {
+                wrapper.classList.remove('hidden');
+                lblDiwakilkan.className = "flex items-center justify-center p-3 rounded-xl border-2 border-amber-500 bg-amber-50/50 cursor-pointer text-slate-800 font-medium text-sm transition";
+                lblSendiri.className = "flex items-center justify-center p-3 rounded-xl border border-slate-300 bg-white cursor-pointer text-slate-600 font-medium text-sm transition";
+            } else {
+                wrapper.classList.add('hidden');
+                lblSendiri.className = "flex items-center justify-center p-3 rounded-xl border-2 border-amber-500 bg-amber-50/50 cursor-pointer text-slate-800 font-medium text-sm transition";
+                lblDiwakilkan.className = "flex items-center justify-center p-3 rounded-xl border border-slate-300 bg-white cursor-pointer text-slate-600 font-medium text-sm transition";
+                // Clear any captured proxy documents
+                resetFileField('kuasa');
+            }
+        }
+
+        // Navigation tab controller
+        window.switchTab = function(tabName) {
+            activeTab = tabName;
+            const tabFormulir = document.getElementById('tab-formulir-container');
+            const tabAdmin = document.getElementById('tab-admin-container');
+            const btnFormulir = document.getElementById('btn-tab-formulir');
+            const btnAdmin = document.getElementById('btn-tab-admin');
+
+            if (tabName === 'formulir') {
+                tabFormulir.classList.remove('hidden');
+                tabAdmin.classList.add('hidden');
+                btnFormulir.className = "flex-1 md:flex-initial px-5 py-2 rounded-md font-medium text-sm transition-all duration-300 flex items-center justify-center gap-2 bg-amber-500 text-slate-950 shadow-md";
+                btnAdmin.className = "flex-1 md:flex-initial px-5 py-2 rounded-md font-medium text-sm transition-all duration-300 flex items-center justify-center gap-2 text-slate-300 hover:text-white";
+            } else {
+                tabFormulir.classList.add('hidden');
+                tabAdmin.classList.remove('hidden');
+                btnAdmin.className = "flex-1 md:flex-initial px-5 py-2 rounded-md font-medium text-sm transition-all duration-300 flex items-center justify-center gap-2 bg-amber-500 text-slate-950 shadow-md";
+                btnFormulir.className = "flex-1 md:flex-initial px-5 py-2 rounded-md font-medium text-sm transition-all duration-300 flex items-center justify-center gap-2 text-slate-300 hover:text-white";
+                
+                // Re-verify login presentation on tab click
+                const isLoggedIn = sessionStorage.getItem('admin_logged') === 'true';
+                if (isLoggedIn) {
+                    showAdminDashboard();
+                } else {
+                    showAdminLoginForm();
+                }
+            }
+        }
+
+        // Handle normal uploads (Galeri)
+        window.handleFileSelect = function(event, field) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Maximum safe processing size (800kb)
+            if (file.size > 2 * 1024 * 1024) {
+                showToast("Ukuran berkas terlalu besar. Maksimal adalah 2MB.", "warning");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                let base64Result = e.target.result;
+                
+                // If it is the proof image ('bukti'), force canvas-processing to ensure watermark is applied
+                if (field === 'bukti') {
+                    processImageWithWatermark(base64Result);
+                } else {
+                    saveFileState(field, base64Result);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // CAMERA UTILITIES
+        window.openCameraModal = async function(field) {
+            currentCameraField = field;
+            const modal = document.getElementById('camera-modal');
+            const video = document.getElementById('camera-stream');
+            const overlay = document.getElementById('camera-overlay');
+
+            if (field === 'bukti') {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            try {
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => track.stop());
+                }
+
+                const constraints = {
+                    video: {
+                        facingMode: useFrontCamera ? "user" : "environment",
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: false
+                };
+
+                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = currentStream;
+            } catch (err) {
+                console.error("Camera access error:", err);
+                showToast("Gagal mengakses kamera. Harap pastikan izin kamera diizinkan.", "error");
+                closeCameraModal();
+            }
+        }
+
+        window.closeCameraModal = function() {
+            const modal = document.getElementById('camera-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+        }
+
+        window.toggleCameraDevice = function() {
+            useFrontCamera = !useFrontCamera;
+            if (currentCameraField) {
+                openCameraModal(currentCameraField);
+            }
+        }
+
+        // Take snapshot from running canvas/video
+        window.takePicture = function() {
+            const video = document.getElementById('camera-stream');
+            const canvas = document.createElement('canvas');
+            
+            // Play physical shutter sound
+            const shutter = document.getElementById('audio-shutter');
+            shutter.play().catch(() => {});
+
+            // Set canvas size matching the active high-res stream width
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const base64Img = canvas.toDataURL('image/jpeg', 0.85);
+
+            closeCameraModal();
+
+            if (currentCameraField === 'bukti') {
+                processImageWithWatermark(base64Img);
+            } else {
+                saveFileState(currentCameraField, base64Img);
+            }
+        }
+
+        // WATERMARK PROCESSING WITH CANVAS
+        function processImageWithWatermark(base64Image) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+
+                // Draw captured image
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                // Date & Time Formatting for Indonesia (UTC+7)
+                const now = new Date();
+                const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                
+                const formattedDay = days[now.getDay()];
+                const formattedDate = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+                const formattedTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} WIB`;
+
+                // Design a premium gold-dark capsule watermark
+                const txtLine1 = `KANTOR IMIGRASI KELAS II NON TPI DABO SINGKEP`;
+                const txtLine2 = `BUKTI PENGAMBILAN PASPOR VALIDATED`;
+                const txtLine3 = `${formattedDay}, ${formattedDate} - Pukul ${formattedTime}`;
+
+                // Calculate proportions based on output photo width
+                const baseSize = Math.max(12, Math.floor(canvas.width / 45)); 
+                ctx.font = `bold ${baseSize}px 'Poppins', sans-serif`;
+
+                // Measure size requirements for backdrop capsule
+                const line1Width = ctx.measureText(txtLine1).width;
+                const line2Width = ctx.measureText(txtLine2).width;
+                const line3Width = ctx.measureText(txtLine3).width;
+                const maxLineWidth = Math.max(line1Width, line2Width, line3Width);
+
+                const padding = baseSize;
+                const rectWidth = maxLineWidth + (padding * 2);
+                const rectHeight = (baseSize * 4.5) + (padding * 2);
+                
+                // Position: bottom right
+                const rectX = canvas.width - rectWidth - (baseSize * 1.5);
+                const rectY = canvas.height - rectHeight - (baseSize * 1.5);
+
+                // Draw beautiful rounded dark translucent capsule background
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.beginPath();
+                ctx.roundRect(rectX, rectY, rectWidth, rectHeight, baseSize * 0.8);
+                ctx.fill();
+
+                // Draw premium border gold accents
+                ctx.strokeStyle = '#d97706'; // Gold/Amber
+                ctx.lineWidth = Math.max(1.5, Math.floor(baseSize / 10));
+                ctx.stroke();
+
+                // Draw verified check icon inside canvas
+                ctx.fillStyle = '#f59e0b'; // Amber Gold
+                ctx.fillText(`✓  ${txtLine1}`, rectX + padding, rectY + padding + baseSize);
+
+                ctx.font = `500 ${baseSize * 0.9}px 'Inter', sans-serif`;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(txtLine2, rectX + padding, rectY + padding + (baseSize * 2.3));
+                
+                ctx.fillStyle = '#94a3b8'; // Cool Gray
+                ctx.font = `italic ${baseSize * 0.8}px 'Inter', sans-serif`;
+                ctx.fillText(txtLine3, rectX + padding, rectY + padding + (baseSize * 3.5));
+
+                // Save result as highly compressed JPEG
+                const finalWatermarkedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+                saveFileState('bukti', finalWatermarkedBase64);
+                showToast("Watermark berhasil disematkan pada bukti foto!", "success");
+            };
+            img.src = base64Image;
+        }
+
+        // Store file state and render preview safely
+        function saveFileState(field, base64) {
+            uploadData[field] = base64;
+            const previewContainer = document.getElementById(`preview-container-${field}`);
+            const previewImg = document.getElementById(`img-preview-${field}`);
+            
+            previewImg.src = base64;
+            previewContainer.classList.remove('hidden');
+        }
+
+        window.resetFileField = function(field) {
+            uploadData[field] = null;
+            document.getElementById(`preview-container-${field}`).classList.add('hidden');
+            document.getElementById(`img-preview-${field}`).src = "";
+            
+            // Also reset underlying input element
+            const input = document.getElementById(`file-${field}`);
+            if (input) input.value = "";
+        }
+
+        // FORM SUBMISSION PIPELINE
+        window.handleFormSubmit = async function(event) {
+            event.preventDefault();
+            
+            if (!currentUser) {
+                showToast("Sistem sedang menghubungkan ulang ke database cloud. Coba lagi dalam 3 detik.", "warning");
+                runAuthentication();
+                return;
+            }
+
+            // Input references
+            const nama = document.getElementById('form-nama').value.trim();
+            const noPaspor = document.getElementById('form-paspor').value.trim().toUpperCase();
+            const noHp = document.getElementById('form-hp').value.trim();
+            const tipe = document.querySelector('input[name="pengambilan_tipe"]:checked').value;
+
+            // Form validation
+            if (!nama || !noPaspor || !noHp) {
+                showToast("Semua kolom bertanda bintang wajib diisi.", "warning");
+                return;
+            }
+
+            if (!uploadData.ktp) {
+                showToast("Harap upload KTP Pemilik / Penerima Kuasa terlebih dahulu.", "warning");
+                return;
+            }
+
+            if (tipe === 'diwakilkan' && !uploadData.kuasa) {
+                showToast("Karena pengambilan diwakilkan, wajib mengupload Surat Kuasa atau KK.", "warning");
+                return;
+            }
+
+            if (!uploadData.bukti) {
+                showToast("Foto Bukti Pengambilan wajib diambil langsung via kamera.", "warning");
+                return;
+            }
+
+            // Disable submit button during processing
+            const btnSubmit = document.getElementById('btn-submit-formulir');
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = `<i class="fa-solid fa-circle-notch animate-spin mr-2"></i> Mengunggah & Memproses Data...`;
+
+            try {
+                const uniqueId = crypto.randomUUID();
+                const now = new Date();
+                const submissionTimestamp = now.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+                
+                // Document payload
+                const payload = {
+                    id: uniqueId,
+                    nama: nama,
+                    noPaspor: noPaspor,
+                    noHp: noHp,
+                    tipePengambilan: tipe,
+                    ktpBase64: uploadData.ktp,
+                    kuasaBase64: uploadData.kuasa || "",
+                    buktiBase64: uploadData.bukti,
+                    tanggalSelesai: submissionTimestamp,
+                    createdAt: serverTimestamp() // Used for cloud-side ordering
+                };
+
+                // STEP 1: Write directly to Firebase Firestore (Strict Rule 1 Path)
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'pengambilan', uniqueId);
+                await setDoc(docRef, payload);
+
+                // STEP 2: Optional Cloud Sync backup to Google Sheets & Drive via Google Apps Script
+                if (appsScriptUrl && appsScriptUrl !== 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE') {
+                    sendToGoogleAppsScript(payload);
+                }
+
+                // Success UI sequence
+                showToast("Data pengambilan berhasil disimpan di database cloud!", "success");
+                resetFullForm();
+                
+                // Create custom success overlay
+                showSubmissionSuccessDialog(nama, noPaspor);
+            } catch (error) {
+                console.error("Submission failed:", error);
+                showToast("Terjadi kesalahan sistem saat menyimpan ke database.", "error");
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim & Simpan Data Pengambilan`;
+            }
+        }
+
+        // Background script delivery (Doesn't block user wait time)
+        function sendToGoogleAppsScript(payload) {
+            fetch(appsScriptUrl, {
+                method: 'POST',
+                mode: 'no-cors', // CORS bypass for Apps Script Web App
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            }).then(() => {
+                console.log("Apps Script backup pipeline successfully completed.");
+            }).catch(err => {
+                console.warn("Apps Script dispatch warning (Offline or incorrect URL):", err);
+            });
+        }
+
+        function resetFullForm() {
+            document.getElementById('passport-form').reset();
+            resetFileField('ktp');
+            resetFileField('kuasa');
+            resetFileField('bukti');
+            toggleKuasaField(false);
+        }
+
+        function showSubmissionSuccessDialog(nama, noPaspor) {
+            const modal = document.createElement('div');
+            modal.className = "fixed inset-0 bg-slate-900/90 z-50 flex items-center justify-center p-4 backdrop-blur-md";
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 text-center shadow-2xl max-w-sm w-full border border-slate-100 transform scale-100 transition-all">
+                    <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner text-2xl">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-1">Pengambilan Berhasil!</h3>
+                    <p class="text-slate-500 text-xs mb-4">Sistem Digital Pengambilan Paspor</p>
+                    
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-left mb-5 space-y-2 text-xs text-slate-700">
+                        <p><strong>Nama:</strong> ${nama}</p>
+                        <p><strong>Paspor:</strong> <span class="uppercase font-mono font-semibold">${noPaspor}</span></p>
+                        <p><strong>Status:</strong> <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold font-sans">TERCATAT DI CLOUD</span></p>
+                    </div>
+
+                    <button onclick="this.closest('.fixed').remove()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl transition">
+                        Selesai & Tutup
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // REALTIME DATABASE SYNCHRONIZATION FOR ADMIN
+        function startDataSynchronization() {
+            const collectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'pengambilan');
+            
+            // Realtime listening on Snapshot (Strict Query Rule 2 - Single Order done in memory)
+            onSnapshot(collectionRef, (snapshot) => {
+                const items = [];
+                snapshot.forEach((doc) => {
+                    items.push(doc.data());
+                });
+
+                // Memory Sort (Reverse chronological - latest submission first)
+                allSubmissions = items.sort((a, b) => {
+                    const dateA = new Date(a.createdAt?.seconds ? a.createdAt.seconds * 1000 : a.tanggalSelesai);
+                    const dateB = new Date(b.createdAt?.seconds ? b.createdAt.seconds * 1000 : b.tanggalSelesai);
+                    return dateB - dateA;
+                });
+
+                renderAdminTable(allSubmissions);
+            }, (error) => {
+                console.error("Firestore synchronizer error:", error);
+            });
+        }
+
+        // ADMIN AUTH MECHANISM
+        window.handleAdminLogin = function(event) {
+            event.preventDefault();
+            const user = document.getElementById('admin-username').value;
+            const pass = document.getElementById('admin-password').value;
+
+            // Simple robust check as a secure local session bypass helper
+            if (user === 'adminimigrasi' && pass === 'dabosingkep2026') {
+                sessionStorage.setItem('admin_logged', 'true');
+                showAdminDashboard();
+                showToast("Login sukses! Selamat datang Admin Kanim Dabo Singkep.", "success");
+            } else {
+                showToast("Username atau password salah.", "error");
+            }
+        };
+
+        window.handleAdminLogout = function() {
+            sessionStorage.removeItem('admin_logged');
+            showAdminLoginForm();
+            showToast("Anda telah keluar dari Portal Admin.", "info");
+        }
+
+        function showAdminLoginForm() {
+            document.getElementById('admin-login-box').classList.remove('hidden');
+            document.getElementById('admin-dashboard-box').classList.add('hidden');
+        }
+
+        function showAdminDashboard() {
+            document.getElementById('admin-login-box').classList.add('hidden');
+            document.getElementById('admin-dashboard-box').classList.remove('hidden');
+            renderAdminTable(allSubmissions);
+        }
+
+        // RENDER ADMIN RECAP TABLE
+        function renderAdminTable(data) {
+            const container = document.getElementById('admin-data-rows');
+            
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-10 text-slate-400">
+                            <i class="fa-solid fa-folder-open text-4xl mb-2 text-slate-300"></i>
+                            <p>Belum ada data pengambilan paspor terdaftar hari ini.</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            container.innerHTML = data.map((item) => {
+                const tipeLabel = item.tipePengambilan === 'diwakilkan' 
+                    ? `<span class="bg-amber-100 text-amber-800 font-semibold px-2 py-1 rounded text-[10px]"><i class="fa-solid fa-people-arrows mr-1"></i>Diwakilkan</span>`
+                    : `<span class="bg-indigo-100 text-indigo-800 font-semibold px-2 py-1 rounded text-[10px]"><i class="fa-solid fa-user-check mr-1"></i>Sendiri</span>`;
+
+                const kuasaButton = item.kuasaBase64 
+                    ? `<button onclick="viewDocumentDetail('${item.id}', 'kuasa')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium px-2 py-1.5 rounded border border-slate-300 flex items-center gap-1">
+                         <i class="fa-solid fa-file-contract text-amber-600"></i> Kuasa/KK
+                       </button>`
+                    : `<span class="text-slate-400 text-xs italic">Tidak ada (Sendiri)</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-500 font-mono">${item.tanggalSelesai || 'N/A'}</td>
+                        <td class="px-4 py-3.5 font-bold text-slate-900">${escapeHtml(item.nama)}</td>
+                        <td class="px-4 py-3.5 uppercase font-mono font-semibold text-slate-800">${escapeHtml(item.noPaspor)}</td>
+                        <td class="px-4 py-3.5 text-slate-600 font-mono">${escapeHtml(item.noHp)}</td>
+                        <td class="px-4 py-3.5">${tipeLabel}</td>
+                        <td class="px-4 py-3.5">
+                            <div class="flex flex-wrap gap-1.5 justify-center text-[11px]">
+                                <button onclick="viewDocumentDetail('${item.id}', 'ktp')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium px-2 py-1.5 rounded border border-slate-300 flex items-center gap-1">
+                                    <i class="fa-solid fa-id-card text-blue-600"></i> KTP
+                                </button>
+                                ${kuasaButton}
+                                <button onclick="viewDocumentDetail('${item.id}', 'bukti')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-semibold px-2 py-1.5 rounded border border-indigo-200 flex items-center gap-1">
+                                    <i class="fa-solid fa-camera-retro text-indigo-600"></i> Foto Bukti
+                                </button>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5 text-center">
+                            <button onclick="promptDeleteSubmission('${item.id}', '${escapeHtml(item.nama)}')" class="bg-red-50 hover:bg-red-100 text-red-600 p-2 rounded-lg transition" title="Hapus Permanen">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Simple input sanitizer
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Live table filtering (Memory search)
+        window.filterTable = function() {
+            const query = document.getElementById('admin-search-input').value.toLowerCase();
+            const filtered = allSubmissions.filter(item => {
+                return (item.nama && item.nama.toLowerCase().includes(query)) ||
+                       (item.noPaspor && item.noPaspor.toLowerCase().includes(query)) ||
+                       (item.noHp && item.noHp.toLowerCase().includes(query)) ||
+                       (item.tanggalSelesai && item.tanggalSelesai.toLowerCase().includes(query));
+            });
+            renderAdminTable(filtered);
+        }
+
+        // VIEW ATTACHMENTS LOGIC
+        window.viewDocumentDetail = function(id, type) {
+            const item = allSubmissions.find(x => x.id === id);
+            if (!item) return;
+
+            const modal = document.getElementById('detail-modal');
+            const img = document.getElementById('detail-modal-image');
+            const title = document.getElementById('detail-modal-title');
+            const meta = document.getElementById('detail-meta');
+
+            let imageSrc = "";
+            let documentLabel = "";
+
+            if (type === 'ktp') {
+                imageSrc = item.ktpBase64;
+                documentLabel = `KTP Pemilik/Kuasa - ${item.nama}`;
+            } else if (type === 'kuasa') {
+                imageSrc = item.kuasaBase64;
+                documentLabel = `Surat Kuasa / KK - ${item.nama}`;
+            } else {
+                imageSrc = item.buktiBase64;
+                documentLabel = `Foto Bukti Pengambilan - ${item.nama}`;
+            }
+
+            title.innerText = documentLabel;
+            img.src = imageSrc || "https://placehold.co/600x400/f1f5f9/64748b?text=Berkas+Kosong";
+            
+            meta.innerHTML = `
+                <p><strong>Nama Pemilik Paspor:</strong> ${item.nama}</p>
+                <p><strong>Nomor Paspor:</strong> ${item.noPaspor}</p>
+                <p><strong>Tanggal Pengambilan:</strong> ${item.tanggalSelesai}</p>
+                <p><strong>Metode:</strong> ${item.tipePengambilan.toUpperCase()}</p>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        window.closeDetailModal = function() {
+            document.getElementById('detail-modal').classList.add('hidden');
+            document.getElementById('detail-modal').classList.remove('flex');
+        }
+
+        window.downloadDetailImage = function() {
+            const img = document.getElementById('detail-modal-image');
+            const title = document.getElementById('detail-modal-title').innerText;
+            
+            const link = document.createElement('a');
+            link.href = img.src;
+            link.download = `${title.replace(/\s+/g, '_')}.jpg`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // SECURE DELETE ROW INTERACTION
+        window.promptDeleteSubmission = function(id, name) {
+            const confirmBox = document.createElement('div');
+            confirmBox.className = "fixed inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-4 backdrop-blur-xs";
+            confirmBox.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full border border-slate-100">
+                    <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-3 text-xl">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 text-center mb-1">Hapus Data Permanen?</h3>
+                    <p class="text-xs text-slate-500 text-center mb-4">Anda akan menghapus berkas pengambilan paspor milik <strong>${name}</strong> secara permanen dari server database cloud.</p>
+                    <div class="flex gap-2">
+                        <button id="btn-confirm-delete" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 rounded-xl text-xs transition">
+                            Hapus
+                        </button>
+                        <button onclick="this.closest('.fixed').remove()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2.5 rounded-xl text-xs transition">
+                            Batal
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(confirmBox);
+
+            document.getElementById('btn-confirm-delete').onclick = async () => {
+                confirmBox.remove();
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'pengambilan', id);
+                    await deleteDoc(docRef);
+                    showToast("Data pengambilan berhasil dihapus dari cloud.", "success");
+                } catch (err) {
+                    console.error("Deletion error:", err);
+                    showToast("Gagal menghapus berkas.", "error");
+                }
+            };
+        }
+
+        // EXCEL EXPORTER ENGINE
+        window.exportToExcel = function() {
+            if (allSubmissions.length === 0) {
+                showToast("Tidak ada data untuk diekspor.", "warning");
+                return;
+            }
+
+            const excelRows = allSubmissions.map(item => ({
+                "Tanggal Pengambilan": item.tanggalSelesai,
+                "Nama Pemilik Paspor": item.nama,
+                "Nomor Paspor": item.noPaspor,
+                "Nomor HP / WhatsApp": item.noHp,
+                "Metode Pengambilan": item.tipePengambilan.toUpperCase(),
+                "KTP (Base64)": item.ktpBase64 ? "TERSEDIA (Lihat di Dashboard)" : "KOSONG",
+                "Surat Kuasa/KK (Base64)": item.kuasaBase64 ? "TERSEDIA (Lihat di Dashboard)" : "KOSONG",
+                "Foto Bukti Pengambilan (Base64)": item.buktiBase64 ? "TERSEDIA (Lihat di Dashboard)" : "KOSONG"
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(excelRows);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Rekap Pengambilan Paspor");
+            XLSX.writeFile(workbook, "REKAP_PENGAMBILAN_PASPOR_KANIM_DABOSINGKEP.xlsx");
+            showToast("Berkas Rekap Excel berhasil diunduh!", "success");
+        }
+
+        // PDF EXPORTER ENGINE (Multi-page custom design)
+        window.exportToPDF = function() {
+            if (allSubmissions.length === 0) {
+                showToast("Tidak ada data untuk diekspor.", "warning");
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4'); // Landscape layout A4
+
+            // Add Header Decoration
+            doc.setFillColor(15, 23, 42); // slate-900
+            doc.rect(0, 0, 297, 35, 'F');
+
+            doc.setFillColor(217, 119, 6); // amber-600 gold accent bar
+            doc.rect(0, 35, 297, 2, 'F');
+
+            // Header Typography
+            doc.setFont("Helvetica", "bold");
+            doc.setFontSize(16);
+            doc.setTextColor(255, 255, 255);
+            doc.text("SISTEM DIGITAL REKAP PENGAMBILAN PASPOR", 14, 15);
+            
+            doc.setFont("Helvetica", "normal");
+            doc.setFontSize(10);
+            doc.setTextColor(245, 158, 11); // Gold text
+            doc.text("KANTOR IMIGRASI KELAS II NON TPI DABO SINGKEP", 14, 21);
+
+            doc.setTextColor(200, 200, 200);
+            doc.setFontSize(8);
+            doc.text(`Dicetak pada: ${new Date().toLocaleString('id-ID')}`, 14, 28);
+
+            // Table Data Mapping
+            const columns = ["No", "Tanggal Selesai", "Nama Pemilik", "No Paspor", "No HP/WhatsApp", "Metode", "Status Berkas"];
+            const tableRows = allSubmissions.map((item, index) => [
+                index + 1,
+                item.tanggalSelesai,
+                item.nama,
+                item.noPaspor.toUpperCase(),
+                item.noHp,
+                item.tipePengambilan.toUpperCase(),
+                `KTP: OK ${item.kuasaBase64 ? '| KK/Kuasa: OK' : ''} | Bukti: OK`
+            ]);
+
+            // Draw AutoTable
+            doc.autoTable({
+                head: [columns],
+                body: tableRows,
+                startY: 45,
+                theme: 'striped',
+                headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold' },
+                styles: { fontSize: 8.5, cellPadding: 3 },
+                columnStyles: {
+                    0: { cellWidth: 10 },
+                    1: { cellWidth: 40 },
+                    2: { fontStyle: 'bold', cellWidth: 55 },
+                    3: { fontStyle: 'bold', cellWidth: 35 },
+                    4: { cellWidth: 35 },
+                    5: { cellWidth: 30 }
+                }
+            });
+
+            doc.save("REKAP_PENGAMBILAN_PASPOR_KANIM_DABOSINGKEP.pdf");
+            showToast("Berkas Rekap PDF berhasil diunduh!", "success");
+        }
+
+        // TOAST ENGINE (Modern beautiful overlay)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = "bg-slate-900 border-slate-700 text-white";
+            let icon = '<i class="fa-solid fa-circle-info text-blue-400"></i>';
+
+            if (type === 'success') {
+                bgClass = "bg-slate-900 border-emerald-500 text-white";
+                icon = '<i class="fa-solid fa-circle-check text-emerald-500"></i>';
+            } else if (type === 'error') {
+                bgClass = "bg-slate-900 border-red-500 text-white";
+                icon = '<i class="fa-solid fa-circle-xmark text-red-500"></i>';
+            } else if (type === 'warning') {
+                bgClass = "bg-slate-900 border-amber-500 text-white";
+                icon = '<i class="fa-solid fa-triangle-exclamation text-amber-500"></i>';
+            }
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-xl transition-all duration-300 transform translate-x-10 opacity-0 text-xs font-semibold ${bgClass}`;
+            toast.innerHTML = `
+                ${icon}
+                <span class="flex-grow">${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            `;
+
+            container.appendChild(toast);
+
+            // Animate transition in
+            setTimeout(() => {
+                toast.classList.remove('translate-x-10', 'opacity-0');
+            }, 10);
+
+            // Auto dismiss duration
+            setTimeout(() => {
+                toast.classList.add('translate-x-10', 'opacity-0');
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 4500);
+        }
+
+    </script>
+</body>
+</html>
